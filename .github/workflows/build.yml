@@ -21,10 +21,10 @@ jobs:
       - name: Prepare Kernel Environment
         run: |
           cd kernel_src
-          # 自动打补丁：注释掉一加源码里缺失的 Kconfig 引用
-          sed -i 's/^source "kernel\/oplus_cpu\/sched\/Kconfig"//g' init/Kconfig || true
-          sed -i 's/^source "drivers\/soc\/oplus\/resctrl\/Kconfig"//g' drivers/soc/Kconfig || true
-          sed -i 's/^source "drivers\/soc\/oplus\/storage\/Kconfig"//g' drivers/soc/Kconfig || true
+          # 终极清理：直接删除所有引用缺失 oplus 目录的行
+          sed -i '/source "drivers\/soc\/oplus/d' drivers/soc/Kconfig
+          sed -i '/source "kernel\/oplus_cpu/d' init/Kconfig
+          sed -i '/source "drivers\/oplus/d' drivers/Kconfig
           
           make ARCH=arm64 LLVM=1 defconfig
           make ARCH=arm64 LLVM=1 modules_prepare
