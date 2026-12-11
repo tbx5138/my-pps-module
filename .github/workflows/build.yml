@@ -1,0 +1,30 @@
+name: Build PPS Module
+
+on: [push, workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout My Code
+        uses: actions/checkout@v4
+
+      - name: Download Kernel Source
+        run: |
+          git clone --depth=1 -b oneplus/sm8650_b_16.0.0_ace_3_pro https://github.com/OnePlusOSS/android_kernel_common_oneplus_sm8650.git kernel_src
+
+      - name: Prepare Kernel Environment
+        run: |
+          cd kernel_src
+          make ARCH=arm64 LLVM=1 defconfig
+          make ARCH=arm64 LLVM=1 modules_prepare
+
+      - name: Build Module
+        run: |
+          make ARCH=arm64 LLVM=1 -C kernel_src M=${{ github.workspace }} KDIR=${{ github.workspace }}/kernel_src modules
+
+      - name: Upload Finished Module
+        uses: actions/upload-artifact@v4
+        with:
+          name: pps_unlock_ko
+          path: "*.ko"
