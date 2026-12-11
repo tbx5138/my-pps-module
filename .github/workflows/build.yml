@@ -15,14 +15,16 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y lld clang llvm flex bison libelf-dev
 
-      - name: Download Kernel Source
+      - name: Download and Patch Kernel Source
         run: |
           git clone --depth=1 -b oneplus/sm8650_b_16.0.0_ace_3_pro https://github.com/OnePlusOSS/android_kernel_common_oneplus_sm8650.git kernel_src
-
-      - name: Prepare Kernel Environment
-        run: |
           cd kernel_src
-          # 终极清理：直接删除所有引用缺失 oplus 目录的行
+          
+          # 【核心魔法】强行把源码版本从 141 改成 118，并打上你手机专属的后缀
+          sed -i 's/^SUBLEVEL = 141/SUBLEVEL = 118/g' Makefile
+          sed -i 's/^EXTRAVERSION =.*/EXTRAVERSION = -android14-11-o-g16ddc6ff732a/g' Makefile
+          
+          # 清理 Kconfig 的缺失引用，防止云端报错
           sed -i '/source "drivers\/soc\/oplus/d' drivers/soc/Kconfig
           sed -i '/source "kernel\/oplus_cpu/d' init/Kconfig
           sed -i '/source "drivers\/oplus/d' drivers/Kconfig
@@ -32,8 +34,8 @@ jobs:
 
       - name: Build Module
         run: |
-          # 显式指定 NM 变量，避免脚本找不到 llvm-nm
-          make ARCH=arm64 LLVM=1 NM=llvm-nm -C kernel_src M=${{ github.workspace }} KDIR=${{ github.workspace }}/kernel_src modules
+          # 强制指定 LOCALVERSION，避免编译器自动加上 -dirty 后缀
+          make ARCH=arm64 LLVM=1 LOCALVERSION="-android14-11-o-g16ddc6ff732a" NM=llvm-nm -C kernel_src M=${{ github.workspace }} KDIR=${{ github.workspace }}/kernel_src modules
 
       - name: Upload Finished Module
         uses: actions/upload-artifact@v4
