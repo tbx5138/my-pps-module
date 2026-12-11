@@ -4,7 +4,8 @@ on: [push, workflow_dispatch]
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
+
     steps:
       - name: Checkout My Code
         uses: actions/checkout@v4
@@ -12,7 +13,7 @@ jobs:
       - name: Install Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y lld clang flex bison libelf-dev
+          sudo apt-get install -y lld clang llvm flex bison libelf-dev
 
       - name: Download Kernel Source
         run: |
@@ -31,7 +32,8 @@ jobs:
 
       - name: Build Module
         run: |
-          make ARCH=arm64 LLVM=1 -C kernel_src M=${{ github.workspace }} KDIR=${{ github.workspace }}/kernel_src modules
+          # 显式指定 NM 变量，避免脚本找不到 llvm-nm
+          make ARCH=arm64 LLVM=1 NM=llvm-nm -C kernel_src M=${{ github.workspace }} KDIR=${{ github.workspace }}/kernel_src modules
 
       - name: Upload Finished Module
         uses: actions/upload-artifact@v4
