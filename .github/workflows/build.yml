@@ -9,6 +9,11 @@ jobs:
       - name: Checkout My Code
         uses: actions/checkout@v4
 
+      - name: Install Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lld clang flex bison libelf-dev
+
       - name: Download Kernel Source
         run: |
           git clone --depth=1 -b oneplus/sm8650_b_16.0.0_ace_3_pro https://github.com/OnePlusOSS/android_kernel_common_oneplus_sm8650.git kernel_src
@@ -16,6 +21,11 @@ jobs:
       - name: Prepare Kernel Environment
         run: |
           cd kernel_src
+          # 自动打补丁：注释掉一加源码里缺失的 Kconfig 引用
+          sed -i 's/^source "kernel\/oplus_cpu\/sched\/Kconfig"//g' init/Kconfig || true
+          sed -i 's/^source "drivers\/soc\/oplus\/resctrl\/Kconfig"//g' drivers/soc/Kconfig || true
+          sed -i 's/^source "drivers\/soc\/oplus\/storage\/Kconfig"//g' drivers/soc/Kconfig || true
+          
           make ARCH=arm64 LLVM=1 defconfig
           make ARCH=arm64 LLVM=1 modules_prepare
 
